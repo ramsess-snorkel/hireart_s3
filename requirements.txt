@@ -1,0 +1,5 @@
+boto3
+pandas
+gspread
+google-auth
+python-dotenv

@@ -1,0 +1,6 @@
+config.env
+service_account.json
+automation.log
+__pycache__/
+*.DS_Store
+

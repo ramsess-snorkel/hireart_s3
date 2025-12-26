@@ -1,0 +1,47 @@
+name: Daily S3 to Sheets Import
+
+on:
+  schedule:
+    # Runs at 13:00 UTC daily (adjust as needed, e.g. 5 hours ahead of EST)
+    # Note: GitHub Actions uses UTC time. 
+    # If you want 1pm EST (which is roughly 17:00 or 18:00 UTC depending on DST), set it here.
+    # For now, setting to 17:00 UTC (~12pm/1pm EST)
+    - cron: '0 17 * * *'
+  
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  run-import:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+    - name: Create Service Account JSON
+      # specific step to write the JSON secret to a file
+      env:
+        GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+      run: |
+        echo "$GOOGLE_CREDENTIALS" > service_account.json
+
+    - name: Run Import Script
+      env:
+        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        # We don't need config.env if we pass these directly, 
+        # but the script looks for os.getenv which picks up these shell env vars.
+      run: |
+        python s3_to_sheets.py
+
